@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AMDC — Índice de Confiabilidade do Laudo Médico</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#161a22; --ink:#e7e9ee; --muted:#a7adbb;
+    --ok:#1f8a4c; --good:#2aa96b; --warn:#f0b429; --risk:#d64545; --accent:#3b82f6;
+    --chip:#222838; --line:#2a3142;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial; background:var(--bg); color:var(--ink)}
+  header{padding:20px; border-bottom:1px solid var(--line); background:linear-gradient(180deg,rgba(59,130,246,.08),transparent)}
+  .wrap{max-width:1100px; margin:0 auto; padding:18px}
+  h1{font-size:24px; margin:0 0 6px 0}
+  .sub{color:var(--muted); font-size:14px}
+  .badge{display:inline-block; padding:2px 8px; border-radius:99px; background:var(--chip); color:var(--muted); font-size:12px; margin-right:8px}
+  .grid{display:grid; grid-template-columns:1fr; gap:16px}
+  @media(min-width:960px){ .grid{grid-template-columns:1.1fr .9fr} }
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px}
+  .row{display:flex; align-items:center; justify-content:space-between; gap:12px}
+  .row + .row{margin-top:8px}
+  .domain-title{font-weight:600; margin-bottom:8px}
+  .progress{width:100%; height:10px; background:#202534; border-radius:99px; overflow:hidden}
+  .progress > i{display:block; height:100%; background:linear-gradient(90deg,var(--accent),#22d3ee); width:0%}
+  .controls{display:flex; gap:8px; flex-wrap:wrap}
+  button, .btn{background:#22304a; color:#dbe6ff; border:1px solid #38517d; border-radius:10px; padding:10px 14px; cursor:pointer}
+  button:hover,.btn:hover{background:#2a3b5c}
+  .ghost{background:transparent; border-color:var(--line); color:var(--muted)}
+  .danger{background:#3b1f22; border-color:#6d2b31; color:#ffcdd2}
+  .success{background:#1d3a2a; border-color:#2e6b4a; color:#d4ffe5}
+  .pill{padding:2px 10px; border-radius:999px; font-size:12px; border:1px solid var(--line); background:var(--chip); color:var(--muted)}
+  .score{font-size:42px; font-weight:700; margin:0}
+  .score.good{color:var(--good)} .score.ok{color:var(--ok)} .score.warn{color:var(--warn)} .score.risk{color:var(--risk)}
+  .kpi{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px}
+  .bar{width:100%; height:9px; background:#22283a; border-radius:99px; overflow:hidden; border:1px solid #2a3142}
+  .bar > i{display:block; height:100%; width:0%}
+  .bar.good i{background:linear-gradient(90deg,#2aa96b,#86efac)}
+  .bar.ok i{background:linear-gradient(90deg,#1f8a4c,#86efac)}
+  .bar.warn i{background:linear-gradient(90deg,#f0b429,#facc15)}
+  .bar.risk i{background:linear-gradient(90deg,#d64545,#f87171)}
+  .item{padding:12px; border:1px dashed #2b3346; border-radius:10px; margin:10px 0; background:#141923}
+  .item h4{margin:0 0 6px 0; font-size:15px}
+  .muted{color:var(--muted); font-size:13px}
+  .options{display:flex; gap:10px; flex-wrap:wrap; margin-top:8px}
+  .radio{display:flex; align-items:center; gap:6px; padding:6px 10px; border:1px solid #2d3550; border-radius:8px; background:#1a2030}
+  .radio input{accent-color:#60a5fa; transform:scale(1.1)}
+  .foot-note{font-size:12px; color:var(--muted); margin-top:8px}
+  .warnlist{margin:8px 0 0 16px; color:#ffdad2}
+  .tag{display:inline-block; padding:2px 6px; border:1px solid var(--line); border-radius:8px; margin-right:6px; background:#1a2030; color:#9ab}
+  .flex{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .sep{height:1px; background:var(--line); margin:14px 0}
+  .hint{font-size:12px; color:#aab4c8}
+  .hidden{display:none}
+  .right{text-align:right}
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="row">
+        <div>
+          <h1>AMDC — Índice de Confiabilidade do Laudo Médico</h1>
+          <div class="sub">
+            Base normativa: art. 473 do CPC; CFM 2.056/2013 (roteiro de laudo); CFM 2.430/2025 (ato pericial/segurança). Itens e pesos conforme checklist validado.
+          </div>
+          <div class="foot-note">
+            Versão 08/10/2025 • Prof. Leandro Duarte — CRMMG 37977
+          </div>
+        </div>
+        <div>
+          <span class="badge">Escala 0–4</span>
+          <span class="badge">Pesos críticos=2</span>
+          <span class="badge">Travas de suficiência</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap grid">
+    <!-- LEFT: Wizard -->
+    <section class="card">
+      <div class="row">
+        <div>
+          <div class="domain-title" id="domainTitle">Domínio atual</div>
+          <div class="hint" id="domainHint">Dica e descrição do domínio</div>
+        </div>
+        <div style="min-width:200px">
+          <div class="progress"><i id="progressBar"></i></div>
+          <div class="hint right"><span id="stepNow">0</span>/<span id="stepTotal">0</span> itens respondidos</div>
+        </div>
+      </div>
+
+      <div id="itemContainer"></div>
+
+      <div class="sep"></div>
+      <div class="controls">
+        <button class="ghost" id="btnPrev">◀ Anterior</button>
+        <button id="btnNext">Próximo ▶</button>
+        <button id="btnCalc" class="success">Calcular agora</button>
+        <button id="btnReset" class="danger">Limpar tudo</button>
+      </div>
+      <div class="hint">Dica: o app salva automaticamente no seu navegador (localStorage).</div>
+    </section>
+
+    <!-- RIGHT: Score & Summary -->
+    <aside class="card">
+      <div class="row">
+        <div>
+          <div class="muted">ÍNDICE AMDC</div>
+          <div class="score risk" id="scoreBig">--%</div>
+        </div>
+        <div class="right">
+          <div class="pill" id="classif">Aguardando</div>
+          <div class="pill" id="locks">Travas: 0 críticos</div>
+        </div>
+      </div>
+
+      <div class="kpi">
+        <div>
+          <div class="muted">Progresso geral</div>
+          <div class="bar" id="barProg"><i></i></div>
+        </div>
+        <div>
+          <div class="muted">Confiabilidade (AMDC%)</div>
+          <div class="bar risk" id="barScore"><i></i></div>
+        </div>
+      </div>
+
+      <div class="sep"></div>
+
+      <div id="domainsPanel"></div>
+
+      <div class="sep"></div>
+
+      <div>
+        <div class="muted">Alertas (travas de suficiência)</div>
+        <ul class="warnlist" id="warnList"></ul>
+      </div>
+
+      <div class="sep"></div>
+
+      <div class="flex">
+        <button id="btnExportCSV" class="btn">Exportar CSV</button>
+        <button id="btnExportJSON" class="btn">Exportar JSON</button>
+        <button id="btnPrint" class="ghost">Imprimir / PDF</button>
+      </div>
+
+      <div class="foot-note">
+        Fórmula: <code>AMDC = (Σ(peso×nota))/(4×Σ(pesos)) × 100</code> • Faixas: &lt;50% baixa; 50–74% intermediária; 75–85% boa; ≥86% muito boa.
+      </div>
+    </aside>
+  </main>
+
+<script>
+/* ==========================================================
+   CONFIGURAÇÃO DO INSTRUMENTO (itens, pesos, domínios)
+   (Conforme AMDC – versão D6 sem CIF e com ABMLPM se houver)
+   ========================================================== */
+
+const DOMAINS = [
+  { code:'D1', title:'Identificação & Escopo',
+    hint:'Objeto delimitado e quesitos respondidos (CPC 473; CFM 2.056).',
+    items:[
+      {id:1,  weight:2, text:'Objeto da perícia claramente exposto e delimitado.'},
+      {id:2,  weight:2, text:'Quesitos do juízo e das partes transcritos e respondidos ponto a ponto.'},
+      {id:3,  weight:1, text:'Limites do encargo e eventual impedimento/suspeição declarados.'},
+    ]},
+  { code:'D2', title:'Metodologia & Fontes',
+    hint:'Método aceito e adequado; fontes rastreáveis (CPC 473; CFM 2.056/2.430).',
+    items:[
+      {id:4,  weight:2, text:'Método utilizado indicado e demonstrado como predominantemente aceito.'},
+      {id:5,  weight:1, text:'Justificativa da adequação do método e circunstâncias do exame (presencial/documental/misto).'},
+      {id:6,  weight:2, text:'Fontes/procedimentos listados com rastreabilidade e segurança da prova.'},
+    ]},
+  { code:'D3', title:'História clínica & ocupacional',
+    hint:'Clínica + ocupacional (agente, dose, duração/latência, via, EPI).',
+    items:[
+      {id:7,  weight:1, text:'História clínica: início, evolução, tratamentos, comorbidades relevantes.'},
+      {id:8,  weight:2, text:'História ocupacional: agente, dose/intensidade, duração/latência, via e EPI/efetividade.'},
+      {id:9,  weight:1, text:'Hipóteses etiológicas alternativas (não ocupacionais) foram consideradas quando pertinentes.'},
+    ]},
+  { code:'D4', title:'Exame & exames complementares',
+    hint:'Exame físico descrito/justificado; exames analisados e conectados.',
+    items:[
+      {id:10, weight:1, text:'Exame físico descrito (ou justificativa técnica de impossibilidade).'},
+      {id:11, weight:2, text:'Exames complementares analisados (não só listados) e conectados ao caso.'},
+      {id:12, weight:2, text:'Convergência dos achados (clínica, exames, ocupacional) com a conclusão.'},
+    ]},
+  { code:'D5', title:'Relação trabalho–doença',
+    hint:'Nexo OU ausência de nexo, bem fundamentados. Concausas só se houver.',
+    items:[
+      {id:13, weight:2, text:'A conclusão (há nexo OU não há nexo) é explicitada e fundamentada nos critérios médico‑científicos.'},
+      {id:14, weight:2, text:'A fundamentação aborda plausibilidade: dose, via, duração, latência, reversibilidade e hipóteses alternativas.'},
+      {id:15, weight:1, text:'Se (e somente se) concausas foram levantadas, o seu peso relativo foi explicado; se não aplicável, isso está dito.', allowNA:true},
+    ]},
+  { code:'D6', title:'Incapacidade funcional & prognóstico',
+    hint:'Restrição por tarefa; prognóstico/readaptação; ABMLPM se dano corporal.',
+    items:[
+      {id:16, weight:2, text:'Doença ≠ incapacidade: restrições funcionais ligadas às tarefas do posto.'},
+      {id:17, weight:1, text:'Prognóstico (temporária×permanente; parcial×total) e reabilitação/readaptação; se houver avaliação de dano corporal, explicitar o método (ex.: ABMLPM).'},
+      {id:18, weight:1, text:'Condições de retorno/adaptação e compatibilidade com o posto/ambiente (quando cabível).'},
+    ]},
+  { code:'D7', title:'Coerência, forma & segurança',
+    hint:'Conclusão coerente; formalidades; integridade e tecnologia declaradas.',
+    items:[
+      {id:19, weight:2, text:'Coerência interna: dados → análise → conclusão (sem contradição).'},
+      {id:20, weight:1, text:'Formalidades: assinatura, CRM, data/local; linguagem clara; respostas a todos os quesitos.'},
+      {id:21, weight:2, text:'Segurança/Integridade: rastreabilidade de anexos/imagens; uso de tecnologia declarado/justificado.'},
+    ]},
+];
+
+const TOTAL_ITEMS = DOMAINS.reduce((a,d)=>a+d.items.length,0);
+const TOTAL_WEIGHT = DOMAINS.reduce((a,d)=>a+d.items.reduce((s,i)=>s+i.weight,0),0); // 33
+const DENOMINATOR = 4 * TOTAL_WEIGHT; // 132
+
+// Estado
+let state = loadState() || {
+  meta:{processo:'', vara:'', perito:'', data:''},
+  scores:{} // { "1":3, "2":4, ... }
+};
+
+// ---------- Helpers UI ----------
+function q(sel){return document.querySelector(sel)}
+function el(tag,cls){const e=document.createElement(tag); if(cls) e.className=cls; return e;}
+function setProgress(){
+  const answered = Object.keys(state.scores).length;
+  q('#stepNow').textContent = answered;
+  q('#stepTotal').textContent = TOTAL_ITEMS;
+  q('#progressBar').style.width = ((answered/TOTAL_ITEMS)*100)+'%';
+  q('#barProg').querySelector('i').style.width = ((answered/TOTAL_ITEMS)*100)+'%';
+}
+function colorFor(pct){
+  if (pct >= 86) return 'ok';       // muito boa
+  if (pct >= 75) return 'good';     // boa
+  if (pct >= 50) return 'warn';     // intermediária
+  return 'risk';                    // baixa
+}
+function classifText(pct){
+  if (pct >= 86) return 'Muito boa';
+  if (pct >= 75) return 'Boa';
+  if (pct >= 50) return 'Intermediária';
+  return 'Baixa';
+}
+
+// ---------- Render Wizard ----------
+let domainIndex = 0, itemIndex = 0;
+
+function renderDomain(){
+  const d = DOMAINS[domainIndex];
+  q('#domainTitle').textContent = `${d.code}) ${d.title}`;
+  q('#domainHint').textContent = d.hint;
+
+  // item atual dentro do domínio
+  const it = d.items[itemIndex];
+  const box = q('#itemContainer');
+  box.innerHTML = '';
+
+  const item = el('div','item');
+  const h = el('h4'); h.textContent = `${d.code}.${it.id} — ${it.text}`;
+  item.appendChild(h);
+
+  const options = el('div','options');
+  ['0','1','2','3','4'].forEach(val=>{
+    const lab = el('label','radio');
+    const inp = document.createElement('input');
+    inp.type='radio'; inp.name='score'; inp.value=val;
+    if (String(state.scores[it.id] ?? '') === val) inp.checked = true;
+    lab.appendChild(inp);
+    const span = document.createElement('span'); span.textContent = val;
+    lab.appendChild(span);
+    options.appendChild(lab);
+  });
+  item.appendChild(options);
+
+  if (it.allowNA){
+    const na = el('div','foot-note');
+    na.innerHTML = `<label class="radio"><input type="checkbox" id="na${it.id}"> <span>Não aplicável (marca esta opção para considerar como “atendido” sem penalizar)</span></label>`;
+    item.appendChild(na);
+    const boxNA = item.querySelector('#na'+it.id);
+    // Se estava salvo como "NA", guardamos nota 4 com flag; simples: usa nota 4
+    boxNA.addEventListener('change', ev=>{
+      if(ev.target.checked){
+        setScore(it.id, 4); // NA tratado como 4 (conforme regra do instrumento)
+        item.querySelectorAll('input[name="score"]').forEach(r=>r.checked=false);
+        calcAndRender();
+      }
+    });
+  }
+
+  // Listener das notas
+  item.querySelectorAll('input[name="score"]').forEach(r=>{
+    r.addEventListener('change', ()=>{
+      setScore(it.id, Number(r.value));
+      if (it.allowNA){
+        const boxNA = item.querySelector('#na'+it.id);
+        if (boxNA) boxNA.checked = false;
+      }
+      calcAndRender();
+    });
+  });
+
+  box.appendChild(item);
+  setProgress();
+  updateNavButtons();
+}
+
+function updateNavButtons(){
+  q('#btnPrev').disabled = (domainIndex===0 && itemIndex===0);
+  q('#btnNext').disabled = (domainIndex===DOMAINS.length-1 && itemIndex===DOMAINS[domainIndex].items.length-1);
+}
+
+function goNext(){
+  const d = DOMAINS[domainIndex];
+  if(itemIndex < d.items.length-1){ itemIndex++; }
+  else if(domainIndex < DOMAINS.length-1){ domainIndex++; itemIndex=0; }
+  renderDomain();
+}
+function goPrev(){
+  if(itemIndex>0){ itemIndex--; }
+  else if(domainIndex>0){ domainIndex--; itemIndex=DOMAINS[domainIndex].items.length-1; }
+  renderDomain();
+}
+
+// ---------- Estado e Cálculo ----------
+function setScore(id,val){ state.scores[id]=val; saveState(); }
+function saveState(){ localStorage.setItem('AMDC_STATE', JSON.stringify(state)); }
+function loadState(){ try{ return JSON.parse(localStorage.getItem('AMDC_STATE')); }catch(e){ return null; } }
+
+function calcAMDC(){
+  let sumWeighted = 0, critLow = [];
+  DOMAINS.forEach(d=>{
+    d.items.forEach(it=>{
+      const note = Number(state.scores[it.id] ?? NaN);
+      if(!isNaN(note)){
+        sumWeighted += note * it.weight;
+        if(it.weight===2 && note<=1){ critLow.push(it); }
+      }
+    });
+  });
+  const pct = Math.round((sumWeighted / DENOMINATOR)*1000)/10; // 1 casa decimal
+  return { pct, critLow, sumWeighted };
+}
+
+function domainScores(){
+  // retorna % por domínio (ponderado)
+  return DOMAINS.map(d=>{
+    const w = d.items.reduce((s,i)=>s+i.weight,0);
+    const den = 4*w;
+    let sum=0, answered=0;
+    d.items.forEach(i=>{
+      const note = Number(state.scores[i.id] ?? NaN);
+      if(!isNaN(note)){ sum += note * i.weight; answered++; }
+    });
+    const pct = den>0 ? Math.round((sum/den)*1000)/10 : 0;
+    return {code:d.code, title:d.title, pct, answered, total:d.items.length};
+  });
+}
+
+function setScoreUI(pct){
+  const cls = colorFor(pct);
+  const sb = q('#scoreBig');
+  sb.className='score '+cls;
+  sb.textContent = isFinite(pct)? pct.toFixed(1)+'%':'--%';
+  q('#classif').textContent = isFinite(pct)? classifText(pct):'Aguardando';
+  const bar = q('#barScore'); bar.className='bar '+cls; bar.querySelector('i').style.width = isFinite(pct)? pct+'%':'0%';
+}
+function setWarns(critLow){
+  const ul=q('#warnList'); ul.innerHTML='';
+  q('#locks').textContent = `Travas: ${critLow.length} críticos ≤1`;
+  if(critLow.length===0){ ul.innerHTML='<li>Nenhum alerta crítico até agora.</li>'; return; }
+  critLow.forEach(it=>{
+    const li=document.createElement('li');
+    li.textContent = `Item crítico ${it.id}: nota ≤1 — sugerir complementação (CPC 473).`;
+    ul.appendChild(li);
+  });
+  if(critLow.length>=3){
+    const li=document.createElement('li');
+    li.innerHTML = '<strong>≥3 itens críticos ≤1:</strong> considerar nova perícia (art. 480 CPC).';
+    ul.appendChild(li);
+  }
+}
+
+function renderDomainsPanel(){
+  const cont = q('#domainsPanel'); cont.innerHTML='';
+  domainScores().forEach(d=>{
+    const wrap=el('div');
+    const pct=d.pct, cls=colorFor(pct);
+    wrap.innerHTML = `
+      <div class="row"><div><span class="tag">${d.code}</span> ${d.title}</div><div class="muted">${d.answered}/${d.total}</div></div>
+      <div class="bar ${cls}"><i style="width:${isFinite(pct)?pct:0}%"></i></div>
+      <div class="hint">${isFinite(pct)?pct.toFixed(1):'--'}% • ${classifText(pct)}</div>
+      <div class="sep"></div>
+    `;
+    cont.appendChild(wrap);
+  });
+}
+
+function calcAndRender(){
+  const {pct, critLow} = calcAMDC();
+  setScoreUI(pct);
+  setWarns(critLow);
+  renderDomainsPanel();
+  setProgress();
+}
+
+// ---------- Exportações ----------
+function toCSV(){
+  const rows = [['ID','Domínio','Item','Peso','Nota']];
+  DOMAINS.forEach(d=>{
+    d.items.forEach(it=>{
+      rows.push([it.id, d.code, it.text.replaceAll('\n',' '), it.weight, (state.scores[it.id] ?? '')]);
+    });
+  });
+  const {pct} = calcAMDC();
+  rows.push([]);
+  rows.push(['AMDC%','','','',pct]);
+  const csv = rows.map(r=>r.map(x=>`"${String(x).replaceAll('"','""')}"`).join(',')).join('\n');
+  download('amdc_resultado.csv', csv, 'text/csv;charset=utf-8;');
+}
+function toJSON(){
+  const payload = {
+    meta: state.meta,
+    items: DOMAINS.flatMap(d=>d.items.map(it=>({
+      id: it.id, dominio: d.code, peso: it.weight, nota: state.scores[it.id] ?? null, texto: it.text
+    }))),
+    sumPesos: TOTAL_WEIGHT,
+    amdcPercent: calcAMDC().pct
+  };
+  download('amdc_resultado.json', JSON.stringify(payload,null,2), 'application/json');
+}
+function download(name,content,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type}));
+  a.download=name; a.click();
+}
+
+// ---------- Eventos ----------
+q('#btnPrev').addEventListener('click', goPrev);
+q('#btnNext').addEventListener('click', goNext);
+q('#btnCalc').addEventListener('click', calcAndRender);
+q('#btnReset').addEventListener('click', ()=>{
+  if(confirm('Limpar todas as notas e reiniciar?')){
+    state={meta:{},scores:{}}; saveState(); domainIndex=0; itemIndex=0; renderDomain(); calcAndRender();
+  }
+});
+q('#btnExportCSV').addEventListener('click', toCSV);
+q('#btnExportJSON').addEventListener('click', toJSON);
+q('#btnPrint').addEventListener('click', ()=>window.print());
+
+// inicialização
+(function init(){
+  q('#stepTotal').textContent = TOTAL_ITEMS;
+  renderDomain();
+  calcAndRender();
+})();
+</script>
+</body>
+</html>
